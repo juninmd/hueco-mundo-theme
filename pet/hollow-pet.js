@@ -10,7 +10,7 @@
  *            inline (não fixa na tela), static (sem vida própria), no-persist, no-hello, storage-key,
  *            chatter (off|low|normal), sleep-after (segundos parado até dormir; 0 desliga),
  *            shake (seletor da página que treme no Cero).
- * Métodos:   pet() feed() cero({x,y,power}) aim() sleep() wake() say(texto) dock(canto) reset()
+ * Métodos:   pet() feed() cero({x,y,power}) aim() sleep() wake() say(texto) dock(canto) reset() hide() show()
  *            setStage(n) setStats({reiatsu,bond}) getState() restore(estado)
  *            look(x,y,ms) mood(humor,texto) celebrate(texto) nibble(reiatsu)
  * Sem HTML:  HollowPet.mount({ corner: "bl" })
@@ -394,12 +394,26 @@
   font-size:13px;line-height:1.35;box-shadow:0 10px 30px -10px rgba(0,0,0,.8),0 0 0 1px color-mix(in oklab,var(--accent) 22%,transparent);
   opacity:0;transform:translateY(6px) scale(.96);transition:opacity .18s var(--ease),transform .22s var(--spring);text-wrap:pretty}
 .bubble.on{opacity:1;transform:none}
+.bubble:not(.on){position:absolute;pointer-events:none}/* apagado, não ocupa lugar: a bandeja fica colada no bicho */
 .bubble::after{content:"";position:absolute;width:10px;height:10px;background:var(--panel);border:solid var(--edge);border-width:0 1px 1px 0;transform:rotate(45deg)}
 .c-br .bubble::after,.c-bl .bubble::after{bottom:-6px}
 .c-tr .bubble::after,.c-tl .bubble::after{top:-6px;transform:rotate(225deg)}
 .c-br .bubble::after,.c-tr .bubble::after{right:calc(var(--size,120px) * .4)}
 .c-bl .bubble::after,.c-tl .bubble::after{left:calc(var(--size,120px) * .4)}
 .bubble b{color:var(--accent-text);font-weight:700}
+
+/* janela baixa demais para o balão ficar em cima: ele e a bandeja passam para o lado do bicho */
+.root.side .stack{top:auto;bottom:0;flex-direction:column-reverse;max-width:calc(100vw - var(--size,120px) - 2 * var(--m,10px) - 14px)}
+.root.side.c-tr .stack,.root.side.c-tl .stack{top:0;bottom:auto;flex-direction:column}
+.root.side.c-br .stack,.root.side.c-tr .stack{right:calc(100% + 8px);left:auto;align-items:flex-end}
+.root.side.c-bl .stack,.root.side.c-tl .stack{left:calc(100% + 8px);right:auto;align-items:flex-start}
+.root.side .bubble{max-width:100%}
+.root.side .tray{width:min(236px,calc(100vw - var(--size,120px) - 2 * var(--m,10px) - 14px))}
+.root.side .acts{gap:4px}
+.root.side.c-br .bubble::after,.root.side.c-tr .bubble::after{right:-6px;left:auto;top:auto;bottom:calc(var(--size,120px) * .3);border-width:1px 1px 0 0;transform:rotate(45deg)}
+.root.side.c-tr .bubble::after{bottom:auto;top:calc(var(--size,120px) * .3)}
+.root.side.c-bl .bubble::after,.root.side.c-tl .bubble::after{left:-6px;right:auto;top:auto;bottom:calc(var(--size,120px) * .3);border-width:0 0 1px 1px;transform:rotate(45deg)}
+.root.side.c-tl .bubble::after{bottom:auto;top:calc(var(--size,120px) * .3)}
 
 .tray{position:relative;width:min(236px,calc(100vw - 20px));padding:10px;border:1px solid var(--edge);border-radius:16px;background:var(--panel);color:var(--fg);pointer-events:auto;
   box-shadow:0 18px 40px -14px rgba(0,0,0,.85),0 0 0 1px color-mix(in oklab,var(--accent) 18%,transparent),inset 0 1px 0 rgba(237,233,224,.06);
@@ -417,7 +431,7 @@
 .meter.b .bar i{background:linear-gradient(90deg,#b3123a,var(--accent));box-shadow:0 0 10px color-mix(in oklab,var(--accent) 60%,transparent)}
 .meter output{font-variant-numeric:tabular-nums;text-align:right;color:var(--fg)}
 .acts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.act{display:grid;place-items:center;height:36px;min-width:24px;padding:0;border:1px solid var(--edge);border-radius:10px;background:color-mix(in oklab,var(--panel) 90%,var(--fg));color:var(--fg);cursor:pointer;
+.act{display:grid;place-items:center;height:36px;min-width:20px;padding:0;border:1px solid var(--edge);border-radius:10px;background:color-mix(in oklab,var(--panel) 90%,var(--fg));color:var(--fg);cursor:pointer;
   transition:border-color .12s var(--ease),background-color .12s var(--ease),transform .1s var(--ease),color .12s}
 .act svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .act:hover{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 14%,var(--panel));color:#fff}
@@ -708,7 +722,7 @@
       const w = document.documentElement.clientWidth || innerWidth;
       const h = document.documentElement.clientHeight || innerHeight;
       let s = clamp(w * 0.11, 72, 120);
-      if (h < 260) s = Math.min(s, Math.max(56, h * 0.32)); // janelas baixas, como o painel de um editor
+      if (h < 260) s = Math.min(s, Math.max(60, h * 0.4)); // janelas baixas, como o painel de um editor
       return Math.round(s);
     }
 
@@ -732,6 +746,12 @@
       root.style.setProperty("--size", size + "px");
       for (const c of CORNERS) root.classList.toggle("c-" + (c[0] + c[1]), this.s.corner === c);
       root.classList.toggle("flipped", this.s.corner[1] === "l");
+      // Sem altura para o balão em cima, mas com largura de sobra: balão e bandeja vão para o lado.
+      const m = this._margin();
+      const w = document.documentElement.clientWidth || innerWidth;
+      const h = document.documentElement.clientHeight || innerHeight;
+      root.style.setProperty("--m", m + "px");
+      root.classList.toggle("side", !this._inline && h - size - m * 2 < 70 && w - size - m * 2 >= 120);
       const p = this._cornerXY(this.s.corner, size);
       if (this._inline) return;
       this._pos = p;
@@ -783,10 +803,7 @@
       this.$.acts.forEach((b) => b.addEventListener("click", () => this._act(b.dataset.act)));
       this.$.dot.addEventListener("click", () => this.$.root.classList.toggle("open"));
       this.$.peek.addEventListener("click", () => {
-        this.s.hidden = false;
-        this._layout(false);
-        this._save();
-        this.wake();
+        this.show();
         this.$.pet.focus({ preventScroll: true });
       });
       const root = this.$.root;
@@ -829,10 +846,7 @@
       else if (a === "cero") this.aim();
       else if (a === "sleep") this.mode === "sleeping" ? this.wake() : this.sleep();
       else if (a === "hide") {
-        this.s.hidden = true;
-        this.$.root.classList.remove("open");
-        this._layout(false);
-        this._save();
+        this.hide();
         this.$.peek.focus({ preventScroll: true });
       }
     }
@@ -1050,6 +1064,21 @@
       this._setMode(m);
     }
 
+    /** Esconde o bichinho (fica só o botão de chamar de volta) ou o traz de volta. */
+    hide() {
+      this.s.hidden = true;
+      this.$.root.classList.remove("open");
+      this._layout(false);
+      this._save();
+    }
+
+    show() {
+      this.s.hidden = false;
+      this._layout(false);
+      this._save();
+      this.wake(true);
+    }
+
     /** Olha para (x, y), cada um de -1 a 1, por um tempo, no lugar do cursor. look(null) volta a seguir o cursor. */
     look(x, y, ms = 2600) {
       clearTimeout(this._lookT);
@@ -1058,6 +1087,7 @@
         this._kick();
         return;
       }
+      this._touch();
       if (this.mode === "sleeping") return;
       this._look = { x: clamp(+x, -1, 1), y: clamp(+y || 0, -1, 1), until: performance.now() + ms };
       this._kick();
@@ -1115,6 +1145,7 @@
 
     /** Alimenta em silêncio com uma fração de reiatsu (por exemplo, um pouco por tecla digitada). */
     nibble(amount = 0.1) {
+      this._touch();
       if (this.mode === "sleeping") return;
       this.s.reiatsu = clamp(this.s.reiatsu + amount, 0, 100);
       this._meters();
