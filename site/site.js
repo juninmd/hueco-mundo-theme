@@ -81,14 +81,33 @@
   if (scene) {
     $$(".layer", scene).forEach((l) => l.style.setProperty("--d", l.dataset.depth || "1"));
     if (!reduce) {
+      let shown = true;
+      let frame = 0;
+      let px = 0;
+      let py = 0;
+      const paint = () => {
+        frame = 0;
+        if (!shown) return;
+        scene.style.setProperty("--px", px.toFixed(2));
+        scene.style.setProperty("--py", py.toFixed(2));
+      };
       addEventListener(
         "pointermove",
         (e) => {
-          scene.style.setProperty("--px", ((e.clientX / innerWidth - 0.5) * -22).toFixed(2));
-          scene.style.setProperty("--py", ((e.clientY / innerHeight - 0.5) * -14).toFixed(2));
+          if (!shown) return;
+          px = (e.clientX / innerWidth - 0.5) * -22;
+          py = (e.clientY / innerHeight - 0.5) * -14;
+          if (!frame) frame = requestAnimationFrame(paint);
         },
         { passive: true }
       );
+      new IntersectionObserver((e) => {
+        shown = e[0].isIntersecting;
+        if (!shown && frame) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        }
+      }).observe(scene);
     }
   }
 
@@ -145,13 +164,31 @@
       if (reduce) draw(0);
     });
     if (reduce) return draw(0);
-    let on = true;
-    new IntersectionObserver((e) => (on = e[0].isIntersecting)).observe(cv);
+    let visible = true;
+    let running = false;
+    let raf = 0;
     const loop = (t) => {
-      if (on && !document.hidden) draw(t);
-      requestAnimationFrame(loop);
+      raf = 0;
+      if (!running) return;
+      draw(t);
+      raf = requestAnimationFrame(loop);
     };
-    requestAnimationFrame(loop);
+    const sync = () => {
+      const should = visible && !document.hidden;
+      if (should === running) return;
+      running = should;
+      if (should) raf = requestAnimationFrame(loop);
+      else {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    new IntersectionObserver((e) => {
+      visible = e[0].isIntersecting;
+      sync();
+    }).observe(cv);
+    document.addEventListener("visibilitychange", sync);
+    sync();
   })();
 
   /* ───────── navegação ───────── */

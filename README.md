@@ -263,7 +263,7 @@ Ele não usa rede, não lê nem escreve arquivos e não chama modelo; só enxerg
 ```sh
 npm install        # só o Playwright, para os scripts (na primeira vez: npx playwright install chromium)
 npm run serve      # a página em http://127.0.0.1:8080
-npm test           # cópia do pet na extensão + contraste + 24 verificações da extensão + 61 do pet num navegador de verdade + o plugin do Claude Code
+npm test           # cópia do pet na extensão + contraste + 24 verificações da extensão + as do pet num navegador de verdade + o plugin do Claude Code
 npm run sync       # copia pet/hollow-pet.js para vscode/pet/media (e a licença para as extensões)
 npm run shots      # refaz docs/shots/
 npm run demo       # regrava docs/shots/pet-demo.webp (precisa do ffmpeg)
@@ -276,11 +276,13 @@ npm run claude:preview  # refaz as prévias do desktop em docs/claude-code/ (pre
 ```
 theme/      tokens.css, hueco-mundo.css, fonts.css, fonts/
 pet/        hollow-pet.js (+ .d.ts), README, demo.html, lab.html (estados)
+three/      cena Three.js + VRM (sem build, pelo CDN)
 vscode/
   theme/    extensão com o tema de cores
   pet/      extensão do Hollowzinho (extension.js, lib/ e media/)
 claude-code/
   hollowzinho/  plugin do Claude Code (hooks/, types/, tests/ e o README)
+  hueco-look/   plugin de tema do Claude Code (cores e cena SVG)
 .claude-plugin/ marketplace.json (o que `/plugin marketplace add` lê)
 site/       CSS e JS da página de demonstração
 scripts/    contrast, pet-smoke, ext-test, sync-vscode, shots, demo, bundle, pet-icon, serve, claude-plugin-check, claude-plugin-preview
@@ -293,8 +295,9 @@ index.html  a página de demonstração (serve para o GitHub Pages direto da rai
 
 | Workflow | Quando roda | O que checa |
 |---|---|---|
-| `Validate` (`.github/workflows/validate.yml`) | PR e push na `master` | Chama o `reusable-validate` do `juninmd/base-actions`: varredura de segredos, `npm install`, `npm test` (a suíte acima; `build` e `lint` são pulados por não existirem) e auditoria de dependências (`high` reprova) |
-| `Security Scan` (`.github/workflows/security.yml`) | push na `master`, domingo 00:00 UTC e manual | Chama o `reusable-security-scan`: Gitleaks sobre o histórico inteiro |
+| `Validate` (`.github/workflows/validate.yml`) | PR e push na `master` | Chama o `reusable-validate` do `juninmd/base-actions`: varredura de segredos, `npm install`, `npm test` (a suíte acima; `build` e `lint` são pulados por não existirem) e auditoria de dependências (`high`; apenas aviso, pois `audit-blocking` não está ligado) |
+| `SAST` (`.github/workflows/sast.yml`) | push na `master` e manual | Chama o `reusable-sast`: TruffleHog, Trivy, Semgrep e zizmor; TruffleHog e Trivy reprovam, Semgrep e zizmor ficam em relatório |
+| `Security Scan` (`.github/workflows/security.yml`) | push na `master`, domingo 00:00 UTC e manual | Chama o `reusable-security-scan`: Gitleaks e TruffleHog sobre o histórico inteiro |
 
 Os prints do VS Code ficam junto de cada extensão (`vscode/*/docs`); foram feitos com o code-server, que roda o VS Code de verdade num navegador. Os do Claude Code (`docs/claude-code`) foram feitos com o próprio Claude Code, dentro de um tmux.
 

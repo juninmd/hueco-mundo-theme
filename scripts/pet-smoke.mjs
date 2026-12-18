@@ -334,6 +334,45 @@ try {
   check("em janela alta o balão volta para cima", await run((el) => !el.shadowRoot.querySelector(".root").classList.contains("side")));
   await sa.close();
 
+  // performance: fora da tela o hero para o rAF das partículas e não escreve a paralaxe
+  const pf = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await pf.addInitScript(() => {
+    window.__hmRaf = 0;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => raf((t) => { window.__hmRaf++; cb(t); });
+    window.__hmParallax = 0;
+    const set = CSSStyleDeclaration.prototype.setProperty;
+    CSSStyleDeclaration.prototype.setProperty = function (k, v, p) {
+      if (k === "--px" || k === "--py") window.__hmParallax++;
+      return set.call(this, k, v, p);
+    };
+  });
+  page = await open(pf, "/index.html");
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, document.body.scrollHeight); });
+  await page.waitForTimeout(700);
+  const offRaf = await page.evaluate(async () => { window.__hmRaf = 0; await new Promise((r) => setTimeout(r, 500)); return window.__hmRaf; });
+  const offParallax = await page.evaluate(async () => {
+    window.__hmParallax = 0;
+    for (let i = 0; i < 20; i++) window.dispatchEvent(new PointerEvent("pointermove", { clientX: 100 + i * 20, clientY: 200 }));
+    await new Promise((r) => setTimeout(r, 60));
+    return window.__hmParallax;
+  });
+  check("fora da tela o hero para o rAF das partículas", offRaf <= 1, `raf=${offRaf}/0.5s`);
+  check("fora da tela mover o mouse não escreve a paralaxe", offParallax === 0, `writes=${offParallax}`);
+  const onScene = await page.evaluate(async () => {
+    window.scrollTo(0, 0);
+    await new Promise((r) => setTimeout(r, 600));
+    window.__hmRaf = 0;
+    await new Promise((r) => setTimeout(r, 300));
+    const raf = window.__hmRaf;
+    window.__hmParallax = 0;
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 400, clientY: 200 }));
+    await new Promise((r) => setTimeout(r, 60));
+    return { writes: window.__hmParallax, px: document.querySelector(".scene").style.getPropertyValue("--px"), raf };
+  });
+  check("de volta à tela a paralaxe e as partículas voltam a rodar", onScene.writes > 0 && onScene.px !== "" && onScene.raf > 5, JSON.stringify(onScene));
+  await pf.close();
+
   check("nenhum erro nem aviso no console", errors.length === 0, errors.slice(0, 3).join(" | "));
 } catch (e) {
   console.error(e);
