@@ -34,6 +34,9 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   let page = await open(ctx);
 
+  const webpType = await page.evaluate(async () => (await fetch("/vscode/pet/docs/bugs.webp")).headers.get("content-type"));
+  check("servidor estático serve .webp como image/webp", webpType === "image/webp", String(webpType));
+
   check("custom element registrado, com shadow root", await sh(page, (el) => !!customElements.get("hollow-pet") && !!el.shadowRoot));
   check("o balão de boas-vindas aparece", await page.waitForFunction((s) => document.querySelector(s).shadowRoot.querySelector(".bubble.on"), PET, { timeout: 3000 }).then(() => true, () => false));
 
@@ -175,6 +178,17 @@ try {
     return el.s.bond - b0;
   });
   check("mudar o pet de lugar no DOM não duplica os ouvintes (um clique, um carinho)", moved === 1, `+${moved}`);
+  const kept = await page.evaluate(async () => {
+    const el = document.querySelector("hollow-pet:not([inline])");
+    el.setStats({ reiatsu: 60, bond: 0 });
+    el.nibble(5);
+    const before = el.s.reiatsu;
+    document.body.appendChild(el);
+    await new Promise((r) => setTimeout(r, 50));
+    clearTimeout(el._saveT);
+    return [before, el.s.reiatsu];
+  });
+  check("mudar o pet de lugar no DOM preserva o estado ainda não salvo", Math.round(kept[1]) === 65, kept.join("→"));
 
   // corner="" é só o padrão: o canto salvo vale mais
   const corners = await page.evaluate(async () => {
