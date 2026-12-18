@@ -596,7 +596,11 @@
     }
 
     connectedCallback() {
-      this._load();
+      // Loading only once preserves unsaved in-memory state when the element is moved in the DOM.
+      if (!this._loaded) {
+        this._loaded = true;
+        this._load();
+      }
       this._bind();
       this._i18n();
       this._applyStage();
