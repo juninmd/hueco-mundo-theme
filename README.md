@@ -298,6 +298,7 @@ index.html  a página de demonstração (serve para o GitHub Pages direto da rai
 | `Validate` (`.github/workflows/validate.yml`) | PR e push na `master` | Chama o `reusable-validate` do `juninmd/base-actions`: varredura de segredos, `npm install`, `npm test` (a suíte acima; `build` e `lint` são pulados por não existirem) e auditoria de dependências (`high`; apenas aviso, pois `audit-blocking` não está ligado) |
 | `SAST` (`.github/workflows/sast.yml`) | push na `master` e manual | Chama o `reusable-sast`: TruffleHog, Trivy, Semgrep e zizmor; TruffleHog e Trivy reprovam, Semgrep e zizmor ficam em relatório |
 | `Security Scan` (`.github/workflows/security.yml`) | push na `master`, domingo 00:00 UTC e manual | Chama o `reusable-security-scan`: Gitleaks e TruffleHog sobre o histórico inteiro |
+| `Comments Scan` (`.github/workflows/comments-scan.yml`) | abertura/edição de issues e comentários, reviews de PR e manual | Chama o `reusable-comments-scan`: Gitleaks e TruffleHog em issues, PRs, comentários, reviews e releases, sem checkout |
 
 Os prints do VS Code ficam junto de cada extensão (`vscode/*/docs`); foram feitos com o code-server, que roda o VS Code de verdade num navegador. Os do Claude Code (`docs/claude-code`) foram feitos com o próprio Claude Code, dentro de um tmux.
 
