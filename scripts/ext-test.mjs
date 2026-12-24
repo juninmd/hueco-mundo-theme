@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL("..", import.meta.url)), "vscode/pet");
 const require = createRequire(import.meta.url);
+const { classifyGitChange } = require(join(root, "lib/git.js"));
 const { buildBugs, pickNext, MAX_VISIBLE } = require(join(root, "lib/bugs.js"));
 const { cooldown, debounce, clamp } = require(join(root, "lib/util.js"));
 
@@ -40,6 +41,26 @@ check("erros idênticos ganham ids diferentes, e corrigir um tira um id só", ne
 check("a mensagem faz parte da identidade (mesma linha, outro erro, outro id)", buildBugs([e("file:///a.ts", 1, "A")], "")[0].id !== buildBugs([e("file:///a.ts", 1, "B")], "")[0].id);
 check("o código do erro pode ser um objeto { value }", buildBugs([e("file:///a.ts", 1, "A", 0, { code: { value: 2322, target: {} } })], "")[0].id === buildBugs([e("file:///a.ts", 1, "A", 0, { code: 2322 })], "")[0].id);
 check("a visão mostra até 6 bichos", MAX_VISIBLE === 6);
+
+// ── git
+const at = (commit, ahead, name = "main") => ({ commit, ahead, name });
+const git = (prev, next, child = true) => classifyGitChange(prev, next, async () => child);
+const gitCases = [
+  ["commit novo", at("a", 0), at("b", 1), true, "commit"],
+  ["commit novo em branch sem remoto", at("a"), at("b"), true, "commit"],
+  ["push", at("b", 1), at("b", 0), true, "push"],
+  ["troca de branch", at("a", 0), at("a", 0, "nova"), true, "branch"],
+  ["pull com um commit de outra pessoa", at("a", 0), at("b", 0), true, null],
+  ["reset para o remoto", at("b", 1), at("a", 0), false, null],
+  ["amend sem remoto", at("a"), at("b"), false, null],
+  ["pull --rebase", at("a", 1), at("b", 1), false, null],
+  ["rebase em andamento", at("a", 1), { commit: "b" }, true, null],
+  ["primeiro estado conhecido", undefined, at("a", 0), true, null],
+];
+for (const [name, prev, next, child, want] of gitCases) {
+  const got = await git(prev, next, child);
+  check(`git: ${name} ${want ? `conta como ${want}` : "não provoca reação"}`, got === want, got === want ? "" : `veio ${got}`);
+}
 
 // ── próximo erro
 const here = buildBugs([e("file:///a.ts", 2, "x"), e("file:///a.ts", 8, "y"), e("file:///z.ts", 0, "z")], "file:///a.ts");

@@ -125,7 +125,7 @@ A cor do brilho do Cero no editor é o tema de cor `hollowzinho.ceroCore`, que o
 - Nada sai da sua máquina, não há rede nem telemetria. O que ele guarda (reiatsu, vínculo, canto, quantos bugs abateu) fica no armazenamento global do VS Code.
 - O Cero **nunca altera o texto**: a linha acende por decoração, que some sozinha. Com `workbench.reduceMotion` ligado, é um único clarão, sem animação.
 - No terminal, ele só reage a comandos que parecem de build ou teste (`test`, `build`, `tsc`, `cargo`, `make`, `pytest`…), e para isso o VS Code precisa estar com a *shell integration* ativa (1.93 ou mais nova). Tarefas (`tasks.json`) sempre valem. O painel **Testes** do VS Code não expõe os resultados a outras extensões: por ele só vale o que passar por uma sessão de depuração, uma tarefa ou o terminal.
-- Commits feitos no terminal também contam: ele percebe o commit novo na mesma branch.
+- Commits feitos no terminal também contam: ele percebe o commit novo na mesma branch. Pull, reset, rebase e amend também mexem na branch, mas não contam como commit nem push.
 - Só erros viram bugs; avisos (*warnings*) não. Os bugs seguem os *Problemas* do VS Code: se o seu servidor de linguagem não reporta, não há bug.
 - Funciona em espaços de trabalho não confiáveis e virtuais.
 
