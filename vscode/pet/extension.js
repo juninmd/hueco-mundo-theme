@@ -11,11 +11,11 @@ const { CeroFlash } = require("./lib/flash");
 const { PetView, VIEW_ID, DEBUG_VIEW_ID } = require("./lib/petview");
 const { MAX_VISIBLE, buildBugs, pickNext } = require("./lib/bugs");
 const { attachDebug } = require("./lib/debug");
+const { isBuildCommand } = require("./lib/commands");
 
 const REVEALED_KEY = "hollowzinho.revealed";
 const HUNTED_KEY = "hollowzinho.hunted";
 const DEBUG_REVEALED_KEY = "hollowzinho.debugRevealed";
-const BUILD_CMD = /\b(test|tests|jest|vitest|mocha|pytest|tox|rspec|phpunit|build|compile|tsc|webpack|vite|rollup|esbuild|make|cmake|gradle|gradlew|mvn|cargo|go\s+(?:test|build|vet)|dotnet\s+(?:test|build)|lint|eslint|ruff|mypy|ctest|bazel)\b/i;
 
 function activate(context) {
   const view = new PetView(context);
@@ -225,7 +225,7 @@ function activate(context) {
       vscode.window.onDidEndTerminalShellExecution((e) => {
         if (!cfg().reactToTasks || e.exitCode === undefined) return;
         const line = (e.execution.commandLine && e.execution.commandLine.value) || "";
-        if (!BUILD_CMD.test(line) || !outcome()) return;
+        if (!isBuildCommand(line) || !outcome()) return;
         view.post({ type: "react", kind: e.exitCode === 0 ? "cmdOk" : "cmdFail" });
       })
     );

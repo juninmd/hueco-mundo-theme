@@ -123,7 +123,7 @@ function cheer(p: Hollow, now: number, text: string, rules: Rules): Hollow {
 
 // Só o que parece build, teste ou verificação vira bug: um `grep` sem resultado também sai com erro e não é problema.
 const BUILD_RE =
-  /\b(test|tests|jest|vitest|mocha|pytest|tox|rspec|phpunit|build|compile|tsc|webpack|rollup|esbuild|make|cmake|gradle|gradlew|mvn|cargo|go\s+(?:test|build|vet)|dotnet\s+(?:test|build)|lint|eslint|ruff|mypy|ctest|bazel|typecheck|type-check)\b/i
+  /\b(test|tests|jest|vitest|mocha|pytest|tox|rspec|phpunit|build|compile|tsc|webpack|vite|rollup|esbuild|make|cmake|gradle|gradlew|mvn|cargo|go\s+(?:test|build|vet)|dotnet\s+(?:test|build)|lint|eslint|ruff|mypy|ctest|bazel|typecheck|type-check)\b/i
 const NOT_BUILD = new Set(['git', 'gh', 'echo', 'cat', 'grep', 'rg', 'ls', 'cd', 'sed', 'awk', 'head', 'tail', 'curl', 'wget', 'mkdir', 'rm', 'cp', 'mv', 'touch', 'which', 'find', 'printf', 'pwd', 'export', 'source', 'sleep', 'kill', 'tmux', 'ps', 'open', 'code', 'less', 'tree', 'diff'])
 const RUNNERS = new Set(['npm', 'pnpm', 'yarn', 'bun', 'npx', 'pnpx', 'bunx', 'cargo', 'go', 'dotnet', 'make', 'gradle', 'gradlew', 'mvn', 'poetry', 'uv', 'python', 'python3', 'node', 'deno', 'rake', 'bundle', 'composer', 'php', 'swift', 'flutter', 'dart', 'mix', 'sbt', 'tox', 'nox', 'ctest', 'bazel'])
 
