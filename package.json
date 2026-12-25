@@ -41,7 +41,7 @@
   },
   "scripts": {
     "serve": "node scripts/serve.mjs",
-    "contrast": "node scripts/contrast.mjs",
+    "contrast": "node scripts/contrast.mjs && node scripts/scripts-test.mjs",
     "smoke": "node scripts/pet-smoke.mjs",
     "test": "npm run sync -- --check && npm run contrast && node scripts/ext-test.mjs && npm run smoke && npm run claude:check",
     "shots": "node scripts/shots.mjs",

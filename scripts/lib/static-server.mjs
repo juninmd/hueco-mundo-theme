@@ -34,7 +34,7 @@ export function serve({ port = 0, root = ROOT } = {}) {
       res.end(e.code === 403 ? "403" : "404");
     }
   });
-  return new Promise((ok) => server.listen(port, "127.0.0.1", () => ok({ server, url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) })));
+  return new Promise((ok, fail) => server.once("error", fail).listen(port, "127.0.0.1", () => ok({ server, url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((r) => server.close(r)) })));
 }
 
 /** Playwright: usa o pacote local, e cai no global se for o caso (PLAYWRIGHT_MODULE sobrepõe). */
