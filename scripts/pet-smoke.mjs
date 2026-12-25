@@ -252,6 +252,12 @@ try {
   const evt = await run((el) => new Promise((ok) => { el.addEventListener("hollow-pet:state", (e) => ok(e.detail), { once: true }); el.setStats({ reiatsu: 50 }); }));
   check('o evento "hollow-pet:state" entrega o estado para guardar fora', evt && evt.v === 1 && evt.reiatsu === 50, JSON.stringify(evt));
 
+  // o que o leitor de tela ouve nos dois medidores da bandeja
+  const meter = (bond) => run((el, b) => { el.setStats({ bond: b }); const m = el.shadowRoot.querySelector(".meter.b"); return ["role", "aria-label", "aria-valuenow", "aria-valuemax", "aria-valuetext"].map((k) => m.getAttribute(k)).join("|"); }, bond);
+  const heard = [await meter(7), await meter(15), await meter(52)];
+  check("o medidor de vínculo diz o valor, o próximo estágio e o estágio atual", heard.join() === ["meter|Vínculo|7|15|7 / 15, Hollow", "meter|Vínculo|15|40|15 / 40, Adjuchas", "meter|Vínculo|52|52|52, Vasto Lorde"].join(), heard.join(" · "));
+  await run((el) => el.setStats({ bond: 0 }));
+
   await run((el) => el.wake(true));
   await run((el) => el.look(1, 0, 1500));
   await page.waitForTimeout(450);
