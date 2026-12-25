@@ -39,7 +39,7 @@ async function session(steps) {
   const tracker = listeners.factory.createDebugAdapterTracker(s);
   const event = (name, body) => tracker.onDidSendMessage({ type: "event", event: name, body });
   listeners.start(s);
-  await steps({ exception: () => event("stopped", { reason: "exception", threadId: 1 }), step: () => event("stopped", { reason: "step" }), go: () => event("continued"), otherGo: () => other.onDidSendMessage({ type: "event", event: "continued" }), end: () => listeners.end(s) });
+  await steps({ exception: () => event("stopped", { reason: "exception", threadId: 1 }), step: () => event("stopped", { reason: "step" }), go: () => event("continued"), ask: (command) => tracker.onWillReceiveMessage?.({ type: "request", command }), otherGo: () => other.onDidSendMessage({ type: "event", event: "continued" }), end: () => listeners.end(s) });
   await wait(60);
   return { heard: heard.join(" > "), state: debug.state };
 }
@@ -47,6 +47,8 @@ const same = (name, got, heard, state) => check(name, got.heard === heard && got
 
 same("exceção parada: o pet sabe a linha e se assusta", await session(({ exception }) => exception()), "start > alvo linha 7 > exception na linha", "paused");
 same("seguir antes de a pilha chegar cancela o susto", await session(async ({ exception, go }) => { exception(); await wait(10); go(); }), "start > continued", "running");
+same("pedir para seguir basta, mesmo que o adaptador não avise", await session(async ({ exception, ask }) => { exception(); await wait(10); ask("continue"); }), "start", "paused");
+same("olhar uma variável não cancela o susto", await session(async ({ exception, ask }) => { exception(); await wait(10); ask("variables"); }), "start > alvo linha 7 > exception na linha", "paused");
 same("o fim da sessão também cancela", await session(async ({ exception, end }) => { exception(); await wait(10); end(); }), "start > end", null);
 same("um passo depois da exceção não traz a exceção velha de volta", await session(async ({ exception, go, step }) => { exception(); go(); step(); }), "start > continued > step", "paused");
 same("duas exceções seguidas: só a segunda avisa", await session(async ({ exception, go }) => { exception(); await wait(10); go(); exception(); }), "start > continued > alvo linha 7 > exception na linha", "paused");

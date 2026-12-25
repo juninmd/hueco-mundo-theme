@@ -2,6 +2,9 @@
 
 const vscode = require("vscode");
 
+/** Pedidos do DAP que fazem a execução andar. */
+const RESUME = new Set(["continue", "next", "stepIn", "stepOut", "stepBack", "reverseContinue", "goto"]);
+
 /**
  * Liga o pet ao depurador. Só lê o que o protocolo de depuração (DAP) já anuncia: o motivo da parada (breakpoint,
  * exceção, passo), a retomada, o código de saída e, numa exceção, o arquivo e a linha do topo da pilha. Nunca lê
@@ -70,6 +73,10 @@ function attachDebug({ subs, cfg, emit, onException }) {
     vscode.debug.registerDebugAdapterTrackerFactory("*", {
       createDebugAdapterTracker(session) {
         return {
+          // Pelo protocolo, o adaptador não precisa mandar "continued" quando foi a pessoa que mandou seguir: vale o pedido.
+          onWillReceiveMessage(m) {
+            if (m && m.type === "request" && RESUME.has(m.command)) nextTurn(session.id);
+          },
           onDidSendMessage(m) {
             if (!m || m.type !== "event") return;
             if (m.event === "stopped") stopped(session, m.body || {});
