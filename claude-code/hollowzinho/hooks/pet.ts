@@ -154,6 +154,11 @@ export function family(segment: string): string {
   const first = (words[0] ?? '').replace(/^.*\//, '')
   const second = words[1] ?? ''
   const third = words[2] ?? ''
+  // `uv run pytest` e `uv run ruff` só repassam outro comando: quem identifica o bug é o comando repassado.
+  if ((/^(?:uv|poetry|pipenv|pdm)$/.test(first) && second === 'run') || (first === 'bundle' && second === 'exec')) {
+    return [first, second, family(words.slice(2).join(' '))].join(' ').trim().slice(0, 40)
+  }
+  if (/^python3?$/.test(first) && third && (second === '-m' || /(?:^|\/)manage\.py$/.test(second))) return `${first} ${second} ${third}`.slice(0, 40)
   if (!RUNNERS.has(first) || !/^[a-z][\w:.-]*$/i.test(second)) return first.slice(0, 40)
   if (/^(?:npm|pnpm|yarn|bun)$/.test(first) && second === 'run' && /^[a-z][\w:.-]*$/i.test(third)) return `${first} run ${third}`.slice(0, 40)
   return `${first} ${second}`.slice(0, 40)
