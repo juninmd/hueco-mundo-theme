@@ -7,6 +7,7 @@
 const vscode = require("vscode");
 const { cooldown, debounce, clamp } = require("./lib/util");
 const { readConfig } = require("./lib/config");
+const { classifyGitChange } = require("./lib/git");
 const { CeroFlash } = require("./lib/flash");
 const { PetView, VIEW_ID, DEBUG_VIEW_ID } = require("./lib/petview");
 const { MAX_VISIBLE, buildBugs, pickNext } = require("./lib/bugs");
@@ -266,26 +267,24 @@ function activate(context) {
   const hookRepo = (repo) => {
     if (hooked.has(repo)) return;
     hooked.add(repo);
-    // onDidCommit só cobre commits feitos pela própria interface do VS Code; para pegar também os do terminal,
-    // observa-se o HEAD: o commit muda na mesma branch (commit), a branch muda (passeio) ou "à frente" zera (push).
-    let last = repo.state.HEAD && repo.state.HEAD.commit;
-    let branch = repo.state.HEAD && repo.state.HEAD.name;
-    let ahead = repo.state.HEAD && repo.state.HEAD.ahead;
+    // onDidCommit só cobre commits feitos pela própria interface do VS Code; para pegar também os do terminal, observa-se o HEAD.
+    const snapshot = () => {
+      const head = repo.state.HEAD;
+      return head && { commit: head.commit, name: head.name, ahead: head.ahead };
+    };
+    const isChild = (commit, parent) => repo.getCommit(commit).then((c) => c.parents.includes(parent));
+    let last = snapshot();
     subs.push(
       repo.state.onDidChange(() => {
-        const head = repo.state.HEAD;
-        if (head && cfg().reactToGit) {
-          if (branch && head.name !== branch) {
-            if (gitCool()) view.post({ type: "react", kind: "branch" });
-          } else if (head.commit && last && head.commit !== last) {
-            if (ate()) view.post({ type: "react", kind: "commit" });
-          } else if (typeof ahead === "number" && typeof head.ahead === "number" && ahead > 0 && head.ahead === 0 && gitCool()) {
-            view.post({ type: "react", kind: "push" });
-          }
-        }
-        last = head && head.commit;
-        branch = head && head.name;
-        ahead = head && head.ahead;
+        const prev = last;
+        last = snapshot();
+        if (!cfg().reactToGit) return;
+        classifyGitChange(prev, last, isChild).then(
+          (kind) => {
+            if (kind && (kind === "commit" ? ate() : gitCool())) view.post({ type: "react", kind });
+          },
+          () => {} // sem como conferir o commit, melhor não reagir
+        );
       })
     );
   };
