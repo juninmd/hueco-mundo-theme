@@ -285,7 +285,7 @@ claude-code/
   hueco-look/   plugin de tema do Claude Code (cores e cena SVG)
 .claude-plugin/ marketplace.json (o que `/plugin marketplace add` lê)
 site/       CSS e JS da página de demonstração
-scripts/    contrast, pet-smoke, ext-test, sync-vscode, shots, demo, bundle, pet-icon, serve, claude-plugin-check, claude-plugin-preview
+scripts/    contrast, pet-smoke, ext-test, debug-test, sync-vscode, shots, demo, bundle, pet-icon, serve, claude-plugin-check, claude-plugin-preview
 docs/shots/ os prints da página
 docs/claude-code/ os prints e a gravação do plugin do Claude Code
 index.html  a página de demonstração (serve para o GitHub Pages direto da raiz)
