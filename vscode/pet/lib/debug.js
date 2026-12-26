@@ -2,6 +2,9 @@
 
 const vscode = require("vscode");
 
+/** Pedidos do DAP que fazem a execução andar. */
+const RESUME = new Set(["continue", "next", "stepIn", "stepOut", "stepBack", "reverseContinue", "goto"]);
+
 /**
  * Liga o pet ao depurador. Só lê o que o protocolo de depuração (DAP) já anuncia: o motivo da parada (breakpoint,
  * exceção, passo), a retomada, o código de saída e, numa exceção, o arquivo e a linha do topo da pilha. Nunca lê
@@ -12,6 +15,8 @@ const vscode = require("vscode");
 function attachDebug({ subs, cfg, emit, onException }) {
   const sessions = new Set();
   const exits = new Map();
+  const turns = new Map(); // por sessão, muda a cada parada e retomada: diz se uma resposta que demorou ainda vale
+  const nextTurn = (id) => turns.set(id, (turns.get(id) || 0) + 1).get(id);
   let state = null; // null (sem sessão), "running" ou "paused": quem abre a visão no meio de uma sessão precisa saber
 
   const on = () => cfg().reactToDebug;
@@ -24,6 +29,7 @@ function attachDebug({ subs, cfg, emit, onException }) {
     }),
     vscode.debug.onDidTerminateDebugSession((s) => {
       sessions.delete(s.id);
+      turns.delete(s.id);
       const code = exits.get(s.id);
       exits.delete(s.id);
       if (sessions.size === 0) state = null;
@@ -48,10 +54,12 @@ function attachDebug({ subs, cfg, emit, onException }) {
 
   async function stopped(session, body) {
     state = "paused";
+    const mine = nextTurn(session.id);
     if (!on()) return;
     const reason = String(body.reason || "");
     if (reason === "exception") {
       const where = await topFrame(session, body.threadId);
+      if (mine !== turns.get(session.id)) return; // a execução já seguiu: não assusta o pet por uma exceção que ficou para trás
       if (where) onException(where);
       emit({ type: "debug", state: "exception", located: !!where });
     } else if (reason === "step") {
@@ -65,11 +73,16 @@ function attachDebug({ subs, cfg, emit, onException }) {
     vscode.debug.registerDebugAdapterTrackerFactory("*", {
       createDebugAdapterTracker(session) {
         return {
+          // Pelo protocolo, o adaptador não precisa mandar "continued" quando foi a pessoa que mandou seguir: vale o pedido.
+          onWillReceiveMessage(m) {
+            if (m && m.type === "request" && RESUME.has(m.command)) nextTurn(session.id);
+          },
           onDidSendMessage(m) {
             if (!m || m.type !== "event") return;
             if (m.event === "stopped") stopped(session, m.body || {});
             else if (m.event === "continued") {
               state = "running";
+              nextTurn(session.id);
               if (on()) emit({ type: "debug", state: "continued" });
             }
             else if (m.event === "exited") exits.set(session.id, m.body && m.body.exitCode);
