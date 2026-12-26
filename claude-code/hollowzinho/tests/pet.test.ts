@@ -32,6 +32,24 @@ describe('o comando vira uma família', () => {
     expect(family(buildPart('./node_modules/.bin/vitest run') ?? '')).toBe('vitest')
   })
 
+  test('quem só repassa outro comando não junta comandos diferentes', () => {
+    const id = (command: string) => family(buildPart(command) ?? '')
+    expect(id('python -m pytest -x')).toBe('python -m pytest')
+    expect(id('python -m mypy src')).toBe('python -m mypy')
+    expect(id('uv run pytest tests/')).toBe('uv run pytest')
+    expect(id('uv run ruff check .')).toBe('uv run ruff')
+    expect(id('poetry run python -m pytest')).toBe('poetry run python -m pytest')
+    expect(id('bundle exec rspec spec/a_spec.rb')).toBe('bundle exec rspec')
+    expect(id('python manage.py test app')).toBe('python manage.py test')
+    expect(id('uv build')).toBe('uv build')
+  })
+
+  test('o mypy que passa não abate o bug do pytest que falhou', () => {
+    const p = pass(fail(fresh(), 'python -m pytest'), 'python -m mypy src')
+    expect(p.bugs.map((b) => b.id)).toEqual(['python -m pytest'])
+    expect(p.cero).toBeNull()
+  })
+
   test('só o que parece build ou teste conta', () => {
     expect(buildPart('ls -la')).toBeNull()
     expect(buildPart('grep -r "test" src')).toBeNull()
