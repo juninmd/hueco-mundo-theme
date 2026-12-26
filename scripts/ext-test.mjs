@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const { classifyGitChange } = require(join(root, "lib/git.js"));
 const { buildBugs, pickNext, MAX_VISIBLE } = require(join(root, "lib/bugs.js"));
 const { cooldown, debounce, clamp } = require(join(root, "lib/util.js"));
+const { isBuildCommand, BUILD_RE, NOT_BUILD } = require(join(root, "lib/commands.js"));
 
 let failed = 0;
 const check = (name, ok, extra = "") => {
@@ -69,6 +70,14 @@ check("próximo erro: acabou o arquivo, vai para outro arquivo", pickNext(here, 
 check("próximo erro: só há erros neste arquivo, dá a volta", pickNext(buildBugs([e("file:///a.ts", 2, "x")], "file:///a.ts"), "file:///a.ts", { line: 5, character: 0 }).line === 2);
 check("próximo erro: sem erros não há alvo", pickNext([], "file:///a.ts", { line: 0, character: 0 }) === null);
 check("próximo erro: sem cursor, começa pelo primeiro", pickNext(here, "file:///a.ts", null).line === 2);
+
+// ── comandos do terminal
+const builds = ["npm test", "cd web && npm run build", "CI=1 sudo make", "./gradlew build", "npx vite", "pnpm typecheck", "cat x | cargo test"];
+check("comandos de build e teste contam", builds.every(isBuildCommand), builds.filter((c) => !isBuildCommand(c)).join(", "));
+const others = ['git commit -m "fix build"', "echo test", "cat tests/a.txt", "grep -r lint src", "/usr/bin/grep build log.txt", "code 'my test.js'", "", "ls && cd build"];
+check("citar build ou teste em outro comando não conta", !others.some(isBuildCommand), others.filter(isBuildCommand).join(", "));
+const hooks = readFileSync(join(root, "../../claude-code/hollowzinho/hooks/pet.ts"), "utf8");
+check("a lista de comandos é a mesma do plugin do Claude Code", hooks.includes(BUILD_RE.source) && hooks.match(/NOT_BUILD = new Set\(\[(.*)\]\)/)[1].replace(/[' ]/g, "") === [...NOT_BUILD].join());
 
 // ── utilitários
 const cd = cooldown(60);
