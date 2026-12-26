@@ -7,9 +7,20 @@ import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+/** Lê #rgb, #rrggbb e #rrggbbaa: [r, g, b, alfa de 0 a 1]. */
+function parse(hex) {
+  const h = hex.length === 4 ? [...hex.slice(1)].map((c) => c + c).join("") : hex.slice(1);
+  return [0, 2, 4, 6].map((i) => (i === 6 ? (h.length > 6 ? parseInt(h.slice(6), 16) / 255 : 1) : parseInt(h.slice(i, i + 2), 16)));
+}
+
+/** A cor que aparece na tela quando `top`, com ou sem transparência, é pintada sobre `under` (opaca). */
+function over(top, under) {
+  const [a, b] = [parse(top), parse(under)];
+  return "#" + [0, 1, 2].map((i) => Math.round(a[i] * a[3] + b[i] * (1 - a[3])).toString(16).padStart(2, "0")).join("");
+}
+
 function luminance(hex) {
-  const n = parseInt(hex.slice(1, 7), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+  const [r, g, b] = parse(hex).slice(0, 3).map((v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
@@ -22,8 +33,13 @@ export function ratio(a, b) {
 }
 
 const css = readFileSync(join(root, "theme/tokens.css"), "utf8");
-const block = css.slice(css.indexOf(".hueco-mundo {"));
-const t = Object.fromEntries([...block.matchAll(/--hm-([a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2].toLowerCase()]));
+const at = css.indexOf(".hueco-mundo {");
+if (at < 0) {
+  console.error("Não encontrei o bloco `.hueco-mundo {` em theme/tokens.css.");
+  process.exit(1);
+}
+const block = css.slice(at);
+const t = Object.fromEntries([...block.matchAll(/--hm-([a-z-]+):\s*(#[0-9a-f]{3,8})\b/gi)].map((m) => [m[1], m[2].toLowerCase()]));
 
 const checks = [];
 const text = (name, fg, bg, min = 4.5) => checks.push({ name, fg, bg, min });
@@ -48,7 +64,7 @@ if (existsSync(themePath)) {
     if (!fg || seen.has(fg)) continue;
     seen.add(fg);
     const scope = [].concat(rule.scope ?? "base")[0];
-    text(`VS Code · ${rule.name ?? scope} ${fg}`, fg.slice(0, 7), bg, rule.name === "Comentários" ? 4.5 : 4.5);
+    text(`VS Code · ${rule.name ?? scope} ${fg}`, fg, bg);
   }
   text("VS Code · editor.foreground", theme.colors["editor.foreground"], bg);
   text("VS Code · statusBar.foreground", theme.colors["statusBar.foreground"], theme.colors["statusBar.background"]);
@@ -67,10 +83,16 @@ if (existsSync(themePath)) {
 
 let failed = 0;
 for (const c of checks) {
-  const r = ratio(c.fg, c.bg);
+  const problem = !c.fg ? "cor do texto não definida" : !c.bg ? "cor do fundo não definida" : parse(c.bg)[3] < 1 ? "fundo translúcido: use a cor opaca" : "";
+  if (problem) {
+    failed++;
+    console.log(`FAIL  ${c.name}  (${problem})`);
+    continue;
+  }
+  const r = ratio(over(c.fg, c.bg), c.bg);
   const ok = r >= c.min;
   if (!ok) failed++;
   console.log(`${ok ? "ok  " : "FAIL"} ${r.toFixed(2).padStart(5)}:1  (min ${c.min})  ${c.name}  ${c.fg} / ${c.bg}`);
 }
-console.log(failed ? `\n${failed} par(es) abaixo do mínimo.` : `\nTodos os ${checks.length} pares passam.`);
+console.log(failed ? `\n${failed} par(es) com problema.` : `\nTodos os ${checks.length} pares passam.`);
 process.exit(failed ? 1 : 0);

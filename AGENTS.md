@@ -11,7 +11,7 @@ Tema escuro "Hueco Mundo" em CSS puro, mais o Hollowzinho (`<hollow-pet>`, web c
 - Gate: `npm test` = `sync --check` + `contrast` + `ext-test` + `debug-test` + `smoke` (navegador) + `claude:check`.
 - Individuais: `npm run contrast`, `npm run smoke`, `npm run ext-test`, `npm run claude:check`.
 - Gerar: `npm run sync` (copia `pet/hollow-pet.js` para `vscode/pet/media`), `shots`, `demo` (precisa de ffmpeg), `bundle`.
-- Dev: `npm run serve` (http://127.0.0.1:8080), `claude:preview`, `claude:test`.
+- Dev: `npm run serve` (http://127.0.0.1:8080; `PORT=0` escolhe uma porta livre), `claude:preview`, `claude:test`.
 
 ## Structure
 - `theme/`: CSS do tema, tokens e fontes locais (`theme/fonts/`)
