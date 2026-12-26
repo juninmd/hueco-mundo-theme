@@ -631,6 +631,7 @@
       if (name === "lang" || name === "name") this._i18n();
       if (name === "size" || name === "corner" || name === "inline") this._layout(false);
       if (name === "stage") this._applyStage();
+      if (name === "stage" || name === "lang") this._meters(); // rótulo e estágio também são lidos em voz alta
     }
 
     /* ── utilidades de estado ── */
@@ -757,6 +758,13 @@
       this.$.mr.setAttribute("aria-valuemin", "0");
       this.$.mr.setAttribute("aria-valuemax", "100");
       this.$.mr.setAttribute("aria-label", this._t.reiatsu);
+      // O máximo é o vínculo do próximo estágio: o leitor de tela diz quanto falta, como a barra mostra.
+      this.$.mb.setAttribute("role", "meter");
+      this.$.mb.setAttribute("aria-valuenow", String(b));
+      this.$.mb.setAttribute("aria-valuemin", "0");
+      this.$.mb.setAttribute("aria-valuemax", String(next ? next.at : Math.max(b, st.at)));
+      this.$.mb.setAttribute("aria-valuetext", next ? `${b} / ${next.at}, ${st.name}` : `${b}, ${st.name}`);
+      this.$.mb.setAttribute("aria-label", this._t.bond);
       this.$.root.dataset.hungry = r < 30 ? "1" : "0";
     }
 
